@@ -1,0 +1,15 @@
+#cloud-config
+# Bootstrap for Kubernetes nodes created by Terraform in OpenStack.
+# Sets the hostname and installs qemu-guest-agent.
+hostname: ${node_name}
+preserve_hostname: false
+
+package_update: true
+packages:
+  - qemu-guest-agent
+  - curl
+  - apt-transport-https
+  - ca-certificates
+
+runcmd:
+  - systemctl enable --now qemu-guest-agent

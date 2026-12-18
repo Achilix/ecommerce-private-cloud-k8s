@@ -1,0 +1,32 @@
+# DevStack configuration — copy to ~/devstack/local.conf on the Azure VM
+# and replace every CHANGE_ME / <...> placeholder. NEVER commit local.conf.
+[[local|localrc]]
+
+# --- Passwords (use strong random values, same for all services) ---
+ADMIN_PASSWORD=CHANGE_ME
+DATABASE_PASSWORD=$ADMIN_PASSWORD
+RABBIT_PASSWORD=$ADMIN_PASSWORD
+SERVICE_PASSWORD=$ADMIN_PASSWORD
+# All services share the same password in a DevStack lab.
+
+# --- Networking ---
+# Private IP of the Azure VM (the DevStack host). Find with: hostname -I | awk '{print $1}'
+HOST_IP=<private IP of the Azure VM>
+
+# If nested virtualization is unavailable (kvm-ok fails), use qemu instead.
+LIBVIRT_TYPE=kvm
+
+# Tenant network + floating IP range on the DevStack "public" network.
+FIXED_RANGE=10.254.0.0/20
+FLOATING_RANGE=172.24.4.0/24
+PUBLIC_NETWORK_GATEWAY=172.24.4.1
+
+# --- Logging / behaviour ---
+LOGFILE=$DEST/logs/stack.sh.log
+# Repos are shallow-cloned by default; keep it that way to save disk/credit.
+RECLONE=no
+
+# --- Service selection: minimal cloud (compute + block storage + identity) ---
+enable_service c-sch c-api c-vol
+disable_service tempest
+# Horizon (dashboard) is enabled by default in DevStack.

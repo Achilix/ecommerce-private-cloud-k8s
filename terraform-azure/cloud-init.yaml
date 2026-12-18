@@ -1,0 +1,39 @@
+#cloud-config
+# Bootstrap for the openstack-host VM: packages for DevStack + nested VMs,
+# a passwordless-sudo 'stack' user, and IP forwarding for Neutron routing.
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - git
+  - net-tools
+  - bridge-utils
+  - cpu-checker
+  - python3-pip
+  - qemu-guest-agent
+  - conntrack
+
+users:
+  - name: stack
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    lock_passwd: true
+
+# IP forwarding is required so DevStack/Neutron can route tenant traffic.
+write_files:
+  - path: /etc/sysctl.d/99-ip-forward.conf
+    content: |
+      net.ipv4.ip_forward=1
+      net.ipv4.conf.all.rp_filter=2
+      net.ipv4.conf.default.rp_filter=2
+  - path: /etc/modules-load.d/kvm.conf
+    content: |
+      kvm
+      kvm_intel
+
+runcmd:
+  - sysctl --system
+  - modprobe kvm || true
+  - modprobe kvm_intel || true
+  - systemctl enable --now qemu-guest-agent || true

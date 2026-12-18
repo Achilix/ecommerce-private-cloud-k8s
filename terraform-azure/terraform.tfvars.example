@@ -1,0 +1,11 @@
+# Copy to terraform.tfvars and fill in your values.
+# terraform.tfvars is git-ignored — never commit it.
+
+location           = "westeurope"
+vm_size            = "Standard_D8s_v5"
+admin_username     = "azureuser"
+allowed_ssh_cidr   = "YOUR.PUBLIC.IP/32"   # e.g. "203.0.113.10/32" — find with: curl ifconfig.me
+expose_web         = false
+ssh_public_key_path = "~/.ssh/id_rsa.pub"
+os_disk_type       = "Premium_LRS"
+auto_shutdown_time = "2300"

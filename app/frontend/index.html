@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Shop</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: .4rem .6rem; text-align: left; }
+    form { margin-top: 1rem; display: flex; gap: .5rem; flex-wrap: wrap; }
+    input, button { padding: .4rem; }
+    #msg { margin-top: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>Products</h1>
+  <table>
+    <thead><tr><th>#</th><th>Name</th><th>Price</th><th>Stock</th><th>Order</th></tr></thead>
+    <tbody id="products"><tr><td colspan="5">Loading…</td></tr></tbody>
+  </table>
+
+  <h2>Place an order</h2>
+  <form id="order-form">
+    <input name="product_id" type="number" min="1" placeholder="Product ID" required />
+    <input name="quantity" type="number" min="1" value="1" required />
+    <input name="email" type="email" placeholder="Email" required />
+    <button type="submit">Order</button>
+  </form>
+  <div id="msg"></div>
+
+  <script>
+    async function loadProducts() {
+      const res = await fetch('/api/products');
+      const rows = await res.json();
+      document.getElementById('products').innerHTML = rows.map(p =>
+        `<tr><td>${p.id}</td><td>${p.name}</td><td>$${p.price}</td><td>${p.stock}</td>
+         <td><button onclick="document.querySelector('[name=product_id]').value=${p.id}">Select</button></td></tr>`
+      ).join('');
+    }
+
+    document.getElementById('order-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      data.product_id = Number(data.product_id);
+      data.quantity = Number(data.quantity);
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      const body = await res.json();
+      document.getElementById('msg').textContent = res.ok
+        ? `Order #${body.id} placed!`
+        : `Error: ${body.error}`;
+      if (res.ok) { loadProducts(); e.target.reset(); }
+    });
+
+    loadProducts();
+  </script>
+</body>
+</html>

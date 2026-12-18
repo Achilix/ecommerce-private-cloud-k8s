@@ -1,0 +1,10 @@
+# Copy to terraform.tfvars only if you need to override defaults.
+# Credentials come from `source ~/ecommerce-openrc.sh` — nothing secret here.
+
+# network_cidr          = "10.10.0.0/24"
+# external_network_name = "public"
+# lab_cidrs             = ["10.254.0.0/20", "172.24.4.0/24"]
+# worker_count          = 2
+# image_name            = "ubuntu-22.04"
+# flavor_name           = "k8s.medium"
+# keypair_name          = "k8s-key"

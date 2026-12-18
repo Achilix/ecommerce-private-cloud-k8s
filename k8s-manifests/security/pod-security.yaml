@@ -1,0 +1,18 @@
+# Pod Security Standards for the ecommerce namespace.
+#
+# 00-namespace.yaml already applies:
+#   enforce: baseline, audit/warn: restricted
+#
+# Once you have verified every workload complies (non-root, read-only rootfs,
+# dropped caps, no privilege escalation, seccomp RuntimeDefault), tighten
+# enforcement by patching the namespace:
+#
+#   kubectl label namespace ecommerce \
+#     pod-security.kubernetes.io/enforce=restricted --overwrite
+#
+# Audit violations first with:
+#   kubectl get events -n ecommerce --field-selector reason=FailedCreate
+#
+# Known exception: the postgres container cannot use readOnlyRootFilesystem
+# (its entrypoint manages /var/lib/postgresql/data on the PVC). If 'restricted'
+# blocks it, relax just that check or move postgres to its own namespace.

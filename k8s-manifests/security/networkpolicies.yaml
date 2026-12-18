@@ -1,0 +1,153 @@
+# Default-deny all ingress AND egress in the ecommerce namespace, then
+# re-allow only the flows the 3-tier app requires.
+# Requires a CNI that enforces NetworkPolicy — Cilium does.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: ecommerce
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+# Allow ingress-nginx (ingress-nginx namespace) -> frontend:8080
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-to-frontend
+  namespace: ecommerce
+spec:
+  podSelector:
+    matchLabels: { app: frontend }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: ingress-nginx
+      ports:
+        - port: 8080
+          protocol: TCP
+---
+# Allow frontend -> backend:3000
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-frontend-to-backend
+  namespace: ecommerce
+spec:
+  podSelector:
+    matchLabels: { app: backend }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: frontend }
+      ports:
+        - port: 3000
+          protocol: TCP
+---
+# Allow backend -> postgres:5432
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-backend-to-postgres
+  namespace: ecommerce
+spec:
+  podSelector:
+    matchLabels: { app: postgres }
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: { app: backend }
+      ports:
+        - port: 5432
+          protocol: TCP
+---
+# DNS egress for every pod in the namespace (kube-dns / CoreDNS in kube-system).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-egress
+  namespace: ecommerce
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+# Egress: frontend may only talk to backend (+DNS covered above).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: frontend-egress
+  namespace: ecommerce
+spec:
+  podSelector:
+    matchLabels: { app: frontend }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app: backend }
+      ports:
+        - port: 3000
+          protocol: TCP
+---
+# Egress: backend may only talk to postgres (+DNS covered above).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: backend-egress
+  namespace: ecommerce
+spec:
+  podSelector:
+    matchLabels: { app: backend }
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels: { app: postgres }
+      ports:
+        - port: 5432
+          protocol: TCP
+---
+# Egress: postgres needs nothing beyond DNS (already allowed above).
+# postgres pods get NO egress policy of their own -> default-deny applies.
+#
+# OPTIONAL (Cilium L7): restrict backend API surface, e.g. only
+# GET /api/products, POST /api/orders, GET /api/health and /api/stress:
+#
+# apiVersion: cilium.io/v2
+# kind: CiliumNetworkPolicy
+# metadata:
+#   name: backend-api-l7
+#   namespace: ecommerce
+# spec:
+#   endpointSelector:
+#     matchLabels: { app: backend }
+#   egress:
+#     - toEndpoints:
+#         - matchLabels: { app: postgres }
+#       toPorts:
+#         - ports: [{ port: "5432", protocol: TCP }]
+#   ingress:
+#     - fromEndpoints:
+#         - matchLabels: { app: frontend }
+#       toPorts:
+#         - ports: [{ port: "3000", protocol: TCP }]
+#           rules:
+#             http:
+#               - method: GET
+#                 path: "/api/(products|health|stress)"
+#               - method: POST
+#                 path: "/api/orders"

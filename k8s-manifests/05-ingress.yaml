@@ -1,0 +1,27 @@
+# Ingress for shop.local with TLS issued by cert-manager (selfsigned-issuer,
+# defined in k8s-manifests/security/cluster-issuer.yaml).
+# ssl-redirect forces HTTP -> HTTPS.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: shop
+  namespace: ecommerce
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    cert-manager.io/cluster-issuer: selfsigned-issuer
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts: ["shop.local"]
+      secretName: shop-tls
+  rules:
+    - host: shop.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 8080
