@@ -34,9 +34,9 @@ variable "ssh_public_key_path" {
 }
 
 variable "os_disk_type" {
-  description = "OS disk SKU. Premium_LRS is faster; StandardSSD_LRS is cheaper."
+  description = "OS disk SKU. Premium_LRS is faster; StandardSSD_LRS is ~half the price and still fine for DevStack — prefer it on a student budget."
   type        = string
-  default     = "Premium_LRS"
+  default     = "StandardSSD_LRS"
 }
 
 variable "auto_shutdown_time" {

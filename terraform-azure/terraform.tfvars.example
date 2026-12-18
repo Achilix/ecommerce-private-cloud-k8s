@@ -7,5 +7,5 @@ admin_username     = "azureuser"
 allowed_ssh_cidr   = "YOUR.PUBLIC.IP/32"   # e.g. "203.0.113.10/32" — find with: curl ifconfig.me
 expose_web         = false
 ssh_public_key_path = "~/.ssh/id_rsa.pub"
-os_disk_type       = "Premium_LRS"
+os_disk_type       = "StandardSSD_LRS"  # cheaper while deallocated; use Premium_LRS only if performance demands it
 auto_shutdown_time = "2300"
